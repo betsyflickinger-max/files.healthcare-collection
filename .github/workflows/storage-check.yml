@@ -27,7 +27,7 @@ jobs:
             echo "Unexpected endpoint or region"
             exit 1
           fi
-          if [[ -z "$AWS_ACCESS_KEY_ID" || -z "$AWS_SECRET_ACCESS_KEY" || ! "$BUCKET" =~ ^[a-zA-Z0-9-]{6,63}$ ]]; then
+          if [[ -z "$AWS_ACCESS_KEY_ID" || -z "$AWS_SECRET_ACCESS_KEY" || ! "$BUCKET" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]{4,61}[a-zA-Z0-9]$ || "$BUCKET" == *..* ]]; then
             echo "Storage settings are incomplete"
             exit 1
           fi
