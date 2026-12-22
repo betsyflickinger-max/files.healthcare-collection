@@ -1,0 +1,39 @@
+name: Verify storage access
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: collection-storage-check
+  cancel-in-progress: false
+jobs:
+  metadata:
+    if: github.repository == 'betsyflickinger-max/files.healthcare-collection' && github.ref == 'refs/heads/main' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Check a single object without reading its contents
+        shell: bash
+        env:
+          STORAGE_ENDPOINT: ${{ vars.STORAGE_ENDPOINT }}
+          STORAGE_REGION: ${{ vars.STORAGE_REGION }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.B2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.B2_SECRET_ACCESS_KEY }}
+          BUCKET: ${{ secrets.B2_BUCKET }}
+          AWS_EC2_METADATA_DISABLED: "true"
+          AWS_MAX_ATTEMPTS: "1"
+        run: |
+          set -euo pipefail
+          if [[ "$STORAGE_ENDPOINT" != https://s3.us-east-005.backblazeb2.com || "$STORAGE_REGION" != us-east-005 ]]; then
+            echo "Unexpected endpoint or region"
+            exit 1
+          fi
+          if [[ -z "$AWS_ACCESS_KEY_ID" || -z "$AWS_SECRET_ACCESS_KEY" || ! "$BUCKET" =~ ^[a-zA-Z0-9-]{6,63}$ ]]; then
+            echo "Storage settings are incomplete"
+            exit 1
+          fi
+          command -v aws >/dev/null
+          if ! aws s3api head-object --region "$STORAGE_REGION" --endpoint-url "$STORAGE_ENDPOINT" --bucket "$BUCKET" --key bot/coverage/summary.json --no-cli-pager >/dev/null 2>&1; then
+            echo "Metadata unavailable. Check key scope, bucket and object existence."
+            exit 1
+          fi
+          echo "Object metadata accessible"
